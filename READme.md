@@ -22,5 +22,5 @@ An immersive, retro-styled developer portfolio built with **React**, **Tailwind 
 To run this portfolio locally:
 
 1. Clone the repository:
-   ```bash
-git clone https://github.com/aavash514/porfolio.git
+   ```bash 
+   git clone https://github.com/aavash514/porfolio.git
