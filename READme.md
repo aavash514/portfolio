@@ -23,8 +23,4 @@ To run this portfolio locally:
 
 1. Clone the repository:
    ```bash
-<<<<<<< HEAD
-   git clone [https://github.com/aavash514/your-repo-name.git](https://github.com/aavash514/your-repo-name.git)
-=======
-   git clone [https://github.com/aavash514/personal_website.git](https://github.com/aavash514/personal_website.git)
->>>>>>> 9e6a941beb45742480ee856e28e168235d2c0b98
+git clone https://github.com/aavash514/porfolio.git
