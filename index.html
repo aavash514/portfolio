@@ -1,0 +1,1255 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aavash Poudel | Vinyl Portfolio</title>
+  
+  <!-- React & Babel CDNs -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=VT323&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Space Mono', monospace; transition: background-color 0.4s, color 0.4s; }
+    .font-retro { font-family: 'VT323', monospace; }
+    
+    /* CRT Scanline Effect */
+    .crt::after {
+      content: " "; display: block; position: fixed;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 255, 0, 0.02));
+      z-index: 50; background-size: 100% 4px, 6px 100%; pointer-events: none;
+    }
+
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .animate-spin-slow { animation: spin 7s linear infinite; }
+    .paused { animation-play-state: paused; }
+
+    /* Glow Effects */
+    .glow-amber { text-shadow: 0 0 12px currentColor; }
+    .box-glow { box-shadow: 0 0 25px rgba(0,0,0, 0.3); }
+
+    /* Crisp Pixelated Rendering on Canvas */
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+  </style>
+</head>
+<body class="crt min-h-screen">
+
+  <div id="root"></div>
+
+  <!-- Load YouTube IFrame Player API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // 🎵 SINGLE STREAM CONFIGURATION
+    const activeSong = {
+      name: "The Night We Met",
+      artist: "Lord Huron",
+      ytId: "KtlgYxa6BMU"
+    };
+
+    const resumeData = {
+      name: "Aavash Poudel",
+      title: "Full-Stack Developer & Creative Engineer",
+      location: "Kirksville, MO",
+      contact: {
+        email: "aavashpoudel949@gmail.com",
+        github: "https://github.com/aavash514",
+        linkedin: "https://linkedin.com/in/aavashpoudel514"
+      },
+      about: "Computer Science student at Truman State University blending full-stack software development, machine learning algorithms, and creative design. Experienced in leading tech communities and building production-ready applications.",
+      skills: ["Python", "JavaScript/TypeScript", "React", "Node.js", "TensorFlow", "SQL", "MongoDB", "AWS", "Docker"],
+      projects: [
+        {
+          id: "p1", trackNo: "01", title: "MoodTunes", tagline: "AI-Powered Music Recommendation PWA",
+          tech: ["React", "TypeScript", "Spotify API", "Computer Vision"],
+          desc: "Progressive web application integrating facial emotion detection to generate personalized Spotify playlists with 85% accuracy.",
+          bullets: [
+            "Real-time emotion analysis with camera integration and embedded player",
+            "Optimized RESTful API calls to Spotify, reducing response time by 40%",
+            "Offline functionality using Service Workers and IndexedDB"
+          ], link: "https://github.com/aavash514"
+        },
+        {
+          id: "p2", trackNo: "02", title: "WasteNot", tagline: "AI Food Waste Analytics Platform",
+          tech: ["Python", "TensorFlow", "Flask", "React", "MongoDB"],
+          desc: "Award-winning platform built at Boeing x TruHacks featuring a CNN computer vision pipeline for automated food waste tracking.",
+          bullets: [
+            "Trained CNN achieving 90% accuracy on 5,000+ food images",
+            "REST API with JWT authentication and real-time Chart.js dashboard",
+            "Built and deployed a production-ready MVP in a 24-hour hackathon"
+          ], link: "https://github.com/aavash514"
+        },
+        {
+          id: "p3", trackNo: "03", title: "PeerPad", tagline: "Real-Time Collaborative Code Editor",
+          tech: ["React", "Node.js", "WebSockets", "CodeMirror", "MongoDB"],
+          desc: "Full-stack real-time collaborative coding platform supporting multi-user editing with sub-100ms latency.",
+          bullets: [
+            "Operational transformation algorithms for seamless conflict resolution",
+            "Sandboxed code execution engine supporting 10+ programming languages",
+            "Supported 50+ concurrent collaborative sessions with cursor sync"
+          ], link: "https://github.com/aavash514"
+        }
+      ],
+      experience: [
+        {
+          role: "Student Programming Assistant", org: "Bulldog Office of Community Enrichment", period: "Aug 2025 - Present",
+          bullets: [
+            "Automated event tracking system using Python & SQL, cutting admin workload by 30%",
+            "Built data visualization dashboards in Power BI and Matplotlib for campus initiatives"
+          ]
+        },
+        {
+          role: "Google Developer Student Club Lead", org: "Google Developers, Truman State", period: "Feb 2024 - Present",
+          bullets: [
+            "Led 100+ student tech community; hosted 10+ workshops on AI/ML, AWS/GCP, and Full-Stack dev",
+            "Mentored 20+ students on DSA, Git workflows, and technical interviewing"
+          ]
+        },
+        {
+          role: "Founder & Creative Director", org: "Mark8 Production", period: "Jan 2026 - Present",
+          bullets: [
+            "Scaled digital agency serving 15+ clients, delivering branding, photography, and video services",
+            "Achieved 45% increase in engagement through data-driven content marketing strategies"
+          ]
+        }
+      ]
+    };
+
+    function PixelBoyIntro({ onAnimationComplete }) {
+      const canvasRef = useRef(null);
+
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        
+        let frame = 0;
+        let xPos = -30;
+        let state = 'walking';
+        let animationId;
+
+        const render = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          ctx.fillStyle = '#262626';
+          ctx.fillRect(0, 110, canvas.width, 2);
+          
+          if (state !== 'idle') {
+            ctx.fillStyle = '#404040';
+            ctx.fillRect(145, 80, 4, 30);
+            ctx.fillRect(140, 78, 14, 3);
+          }
+
+          if (state === 'walking') {
+            xPos += 0.7; 
+            if (xPos >= 115) {
+              xPos = 115;
+              state = 'picking_up';
+              setTimeout(() => {
+                state = 'idle';
+                onAnimationComplete();
+              }, 1600);
+            }
+          }
+
+          const walkCycle = Math.floor(frame / 10) % 4;
+          const bodyBounce = (state === 'walking' && (walkCycle === 1 || walkCycle === 3)) ? -2 : 0;
+          const idleHeadBounce = (state === 'idle' && Math.floor(frame / 25) % 2 === 0) ? -1 : 0;
+
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(xPos + 10, 45 + bodyBounce + idleHeadBounce, 16, 16); 
+          
+          ctx.fillStyle = '#0a0a0a';
+          ctx.fillRect(xPos + 8, 38 + bodyBounce + idleHeadBounce, 20, 10);
+          ctx.fillRect(xPos + 6, 42 + bodyBounce + idleHeadBounce, 4, 10);
+          ctx.fillRect(xPos + 26, 42 + bodyBounce + idleHeadBounce, 3, 8);
+
+          ctx.fillStyle = '#d97706'; 
+          ctx.fillRect(xPos + 8, 61 + bodyBounce, 20, 24);
+
+          ctx.fillStyle = '#b45309';
+          if (state === 'picking_up') {
+            ctx.fillRect(xPos + 24, 52, 6, 16);
+            ctx.fillRect(xPos + 2, 63, 6, 18);
+          } else {
+            ctx.fillRect(xPos + 2, 63 + bodyBounce, 6, 18);
+            ctx.fillRect(xPos + 28, 63 + bodyBounce, 6, 18);
+          }
+
+          ctx.fillStyle = '#171717';
+          if (state === 'walking') {
+            if (walkCycle === 0) {
+              ctx.fillRect(xPos + 10, 85, 6, 22);
+              ctx.fillRect(xPos + 20, 85, 6, 22);
+            } else if (walkCycle === 1) {
+              ctx.fillRect(xPos + 6, 85, 6, 20);
+              ctx.fillRect(xPos + 22, 85, 6, 20);
+            } else if (walkCycle === 2) {
+              ctx.fillRect(xPos + 12, 85, 6, 22);
+              ctx.fillRect(xPos + 18, 85, 6, 22);
+            } else {
+              ctx.fillRect(xPos + 22, 85, 6, 20);
+              ctx.fillRect(xPos + 6, 85, 6, 20);
+            }
+          } else {
+            ctx.fillRect(xPos + 10, 85, 6, 22);
+            ctx.fillRect(xPos + 20, 85, 6, 22);
+          }
+
+          ctx.fillStyle = '#f5f5f5';
+          ctx.fillRect(xPos + 8, 103, 8, 4);
+          ctx.fillRect(xPos + 20, 103, 8, 4);
+
+          ctx.fillStyle = '#ef4444';
+          if (state === 'walking') {
+            ctx.fillRect(142, 70, 10, 3);
+            ctx.fillRect(141, 73, 3, 6);
+            ctx.fillRect(149, 73, 3, 6);
+          } else if (state === 'picking_up') {
+            ctx.fillRect(xPos + 8, 38, 20, 3);
+            ctx.fillRect(xPos + 6, 41, 4, 8);
+            ctx.fillRect(xPos + 26, 41, 4, 8);
+          } else if (state === 'idle') {
+            ctx.fillRect(xPos + 8, 40 + idleHeadBounce, 20, 4); 
+            ctx.fillRect(xPos + 6, 44 + idleHeadBounce, 4, 8); 
+            ctx.fillRect(xPos + 26, 44 + idleHeadBounce, 4, 8);
+
+            ctx.fillStyle = '#f59e0b';
+            if (Math.floor(frame / 16) % 2 === 0) {
+              ctx.fillRect(xPos + 2, 46, 2, 4);
+              ctx.fillRect(xPos + 32, 46, 2, 4);
+            }
+          }
+
+          frame++;
+          animationId = requestAnimationFrame(render);
+        };
+
+        render();
+        return () => cancelAnimationFrame(animationId);
+      }, []);
+
+      return (
+        <canvas 
+          ref={canvasRef} 
+          width={240} 
+          height={120} 
+          className="w-80 h-40 border-2 border-amber-900/60 bg-neutral-900 rounded-2xl box-glow mb-6"
+        />
+      );
+    }
+
+    function App() {
+      const [hasEntered, setHasEntered] = useState(false);
+      const [animationFinished, setAnimationFinished] = useState(false);
+      
+      const [palette, setPalette] = useState('amber');
+      const [activeTab, setActiveTab] = useState('projects');
+      const [selectedTrack, setSelectedTrack] = useState(resumeData.projects[0]);
+      
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [volume, setVolume] = useState(50);
+
+      const playerRef = useRef(null);
+
+      useEffect(() => {
+        window.onYouTubeIframeAPIReady = () => {
+          playerRef.current = new window.YT.Player('yt-player', {
+            height: '0',
+            width: '0',
+            videoId: activeSong.ytId,
+            playerVars: {
+              autoplay: 0,
+              controls: 0,
+              loop: 1,
+              playlist: activeSong.ytId
+            },
+            events: {
+              onReady: (event) => {
+                event.target.setVolume(volume);
+              }
+            }
+          });
+        };
+      }, []);
+
+      const handleEnterSite = () => {
+        setHasEntered(true);
+        setIsPlaying(true);
+        if (playerRef.current && playerRef.current.playVideo) {
+          playerRef.current.playVideo();
+        }
+      };
+
+      const togglePlay = () => {
+        if (isPlaying) {
+          if (playerRef.current && playerRef.current.pauseVideo) {
+            playerRef.current.pauseVideo();
+          }
+        } else {
+          if (playerRef.current && playerRef.current.playVideo) {
+            playerRef.current.playVideo();
+          }
+        }
+        setIsPlaying(!isPlaying);
+      };
+
+      const handleVolumeChange = (newVol) => {
+        setVolume(newVol);
+        if (playerRef.current && playerRef.current.setVolume) {
+          playerRef.current.setVolume(newVol);
+        }
+      };
+
+      useEffect(() => {
+        lucide.createIcons();
+      }, [hasEntered, animationFinished, activeTab, selectedTrack, isPlaying, palette]);
+
+      const themeStyles = {
+        amber: {
+          bg: 'bg-neutral-950 text-amber-100',
+          card: 'bg-neutral-900/90 border-amber-800/50',
+          accentText: 'text-amber-500',
+          accentBg: 'bg-amber-500 text-neutral-950 hover:bg-amber-400',
+          border: 'border-amber-900/40',
+          tag: 'bg-neutral-950 text-amber-400 border-amber-900/60'
+        },
+        coffee: {
+          bg: 'bg-[#1c1613] text-[#e8d8ce]',
+          card: 'bg-[#29201b]/90 border-[#5e4537]',
+          accentText: 'text-[#d9a07b]',
+          accentBg: 'bg-[#d9a07b] text-[#1c1613] hover:bg-[#c48e6a]',
+          border: 'border-[#423127]',
+          tag: 'bg-[#140f0d] text-[#d9a07b] border-[#5e4537]'
+        },
+        olive: {
+          bg: 'bg-[#141a15] text-[#d2ded3]',
+          card: 'bg-[#1e2620]/90 border-[#415444]',
+          accentText: 'text-[#8ba88e]',
+          accentBg: 'bg-[#8ba88e] text-[#141a15] hover:bg-[#78967b]',
+          border: 'border-[#2d3a2e]',
+          tag: 'bg-[#0d120e] text-[#8ba88e] border-[#415444]'
+        },
+        cream: {
+          bg: 'bg-[#d8ccb8] text-[#2b251f]',
+          card: 'bg-[#c5b8a3]/90 border-[#9e907a]',
+          accentText: 'text-[#6e431f]',
+          accentBg: 'bg-[#6e431f] text-[#f0e6d5] hover:bg-[#563316]',
+          border: 'border-[#b0a28b]',
+          tag: 'bg-[#b8ab96] text-[#4a2e16] border-[#8c7e69]'
+        }
+      };
+
+      const currentTheme = themeStyles[palette];
+
+      return (
+        <div className={`${currentTheme.bg} min-h-screen transition-colors duration-500`}>
+          
+          <div id="yt-player" className="hidden"></div>
+
+          {!hasEntered ? (
+            <div className="fixed inset-0 z-50 bg-neutral-950 text-amber-500 flex flex-col items-center justify-center p-6 text-center">
+              
+              <PixelBoyIntro onAnimationComplete={() => setAnimationFinished(true)} />
+
+              <h1 className="text-4xl md:text-5xl font-bold font-retro tracking-widest uppercase mb-1 glow-amber">
+                Aavash Poudel
+              </h1>
+              <p className="text-[11px] text-amber-300/70 font-mono tracking-wider max-w-sm mb-8">
+                HEADPHONES RECOMMENDED • STEREO AUDIO EXPERIENCE
+              </p>
+
+              <button 
+                onClick={handleEnterSite}
+                disabled={!animationFinished}
+                className={`py-3.5 px-8 font-bold font-retro text-2xl rounded-full shadow-2xl transition-all transform uppercase tracking-wider flex items-center gap-3 border-2 ${
+                  animationFinished 
+                    ? 'bg-amber-500 hover:bg-amber-400 text-neutral-950 border-amber-300 cursor-pointer hover:scale-105' 
+                    : 'bg-neutral-900 text-amber-800 border-neutral-800 cursor-not-allowed opacity-50'
+                }`}
+              >
+                <i data-lucide="headphones" className="w-6 h-6"></i>
+                {animationFinished ? 'ENTER EXPERIENCE' : 'PUTTING ON HEADPHONES...'}
+              </button>
+            </div>
+          ) : (
+
+            <div className="max-w-6xl mx-auto p-4 md:p-8 flex flex-col justify-between min-h-screen relative z-10">
+              
+              <header className={`border-b ${currentTheme.border} pb-6 mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4`}>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 bg-red-500 rounded-full inline-block animate-pulse"></span>
+                    <h1 className={`text-3xl md:text-4xl font-bold font-retro tracking-widest ${currentTheme.accentText} uppercase`}>
+                      {resumeData.name}
+                    </h1>
+                  </div>
+                  <p className="text-xs opacity-75 font-mono mt-1">{resumeData.title} • {resumeData.location}</p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-retro uppercase opacity-60 mr-1">Theme:</span>
+                  <button onClick={() => setPalette('amber')} title="Amber Retro" className={`w-6 h-6 rounded-full bg-amber-500 border-2 ${palette === 'amber' ? 'border-white scale-110' : 'border-transparent'}`}></button>
+                  <button onClick={() => setPalette('coffee')} title="Coffee Roast" className={`w-6 h-6 rounded-full bg-[#d9a07b] border-2 ${palette === 'coffee' ? 'border-white scale-110' : 'border-transparent'}`}></button>
+                  <button onClick={() => setPalette('olive')} title="Olive Grove" className={`w-6 h-6 rounded-full bg-[#8ba88e] border-2 ${palette === 'olive' ? 'border-white scale-110' : 'border-transparent'}`}></button>
+                  <button onClick={() => setPalette('cream')} title="Warm Muted Cream" className={`w-6 h-6 rounded-full bg-[#c5b8a3] border-2 ${palette === 'cream' ? 'border-stone-800 scale-110' : 'border-transparent'}`}></button>
+
+                  <div className="h-4 w-px bg-stone-500/30 mx-2"></div>
+
+                  <a href={resumeData.contact.github} target="_blank" rel="noreferrer" 
+                     className={`p-2 border rounded transition-all flex items-center gap-1.5 text-xs ${currentTheme.card}`}>
+                    <i data-lucide="github" className="w-4 h-4"></i> GitHub
+                  </a>
+                  <a href={`mailto:${resumeData.contact.email}`} 
+                     className={`p-2 rounded font-bold transition-all flex items-center gap-1.5 text-xs ${currentTheme.accentBg}`}>
+                    <i data-lucide="mail" className="w-4 h-4"></i> Contact
+                  </a>
+                </div>
+              </header>
+
+              <main className="grid grid-cols-1 lg:grid-cols-12 gap-10 my-auto items-center">
+                
+                <div className="lg:col-span-5 flex flex-col items-center">
+                  
+                  <div className="flex items-end gap-1.5 h-8 mb-4">
+                    {[...Array(12)].map((_, i) => (
+                      <div 
+                        key={i} 
+                        className={`w-1.5 rounded-t transition-all duration-300 ${currentTheme.accentBg} ${
+                          isPlaying ? 'animate-bounce' : 'h-2'
+                        }`}
+                        style={{ 
+                          height: isPlaying ? `${Math.floor(Math.random() * 24) + 8}px` : '4px',
+                          animationDelay: `${i * 0.15}s` 
+                        }}
+                      ></div>
+                    ))}
+                  </div>
+
+                  <div className={`w-80 h-80 sm:w-96 sm:h-96 rounded-3xl p-6 border-2 relative flex items-center justify-center transition-all ${currentTheme.card} shadow-2xl`}>
+                    
+                    <div className={`absolute top-4 right-8 w-2 h-36 bg-stone-400 origin-top transition-transform duration-700 z-30 ${isPlaying ? 'rotate-[26deg]' : 'rotate-0'}`}>
+                      <div className="w-5 h-7 bg-amber-600 rounded-sm absolute -bottom-2 -left-1.5 shadow-lg border border-amber-400 flex items-center justify-center">
+                        <span className="w-1 h-1 bg-red-500 rounded-full"></span>
+                      </div>
+                    </div>
+
+                    <div className={`w-full h-full rounded-full bg-neutral-950 border-4 border-neutral-800 flex items-center justify-center relative shadow-2xl overflow-hidden animate-spin-slow ${!isPlaying ? 'paused' : ''}`}>
+                      <div className="absolute inset-2 border border-neutral-800/60 rounded-full"></div>
+                      <div className="absolute inset-8 border border-neutral-800/60 rounded-full"></div>
+                      <div className="absolute inset-14 border border-neutral-800/60 rounded-full"></div>
+                      <div className="absolute inset-20 border border-neutral-800/60 rounded-full"></div>
+
+                      <div 
+                        className="w-32 h-32 rounded-full border-4 border-neutral-900 bg-cover bg-center flex items-center justify-center relative shadow-lg"
+                        style={{ backgroundImage: `url('./avatar.PNG')` }}
+                      >
+                        <div className="w-5 h-5 bg-neutral-900 rounded-full border-2 border-amber-500/80 z-20"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex flex-col items-center gap-3 w-full max-w-xs">
+                    <button 
+                      onClick={togglePlay}
+                      className={`w-full py-3 px-6 font-bold font-retro text-xl rounded-full shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider ${currentTheme.accentBg}`}
+                    >
+                      <i data-lucide={isPlaying ? "pause" : "play"} className="w-5 h-5"></i>
+                      {isPlaying ? 'Pause Vinyl Deck' : 'Spin Vinyl Deck'}
+                    </button>
+
+                    <div className={`w-full p-3 rounded-xl border flex flex-col gap-2 ${currentTheme.card}`}>
+                      <span className="text-[10px] font-retro uppercase tracking-widest opacity-60 flex items-center gap-1">
+                        <i data-lucide="disc" className="w-3 h-3"></i> Now Playing Single:
+                      </span>
+                      <div className={`px-3 py-2 text-xs font-mono rounded border flex justify-between items-center ${currentTheme.accentBg} font-bold`}>
+                        <span className="truncate">{activeSong.name}</span>
+                        <span className="text-[9px] opacity-90">{activeSong.artist}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 w-full px-4 opacity-75 text-xs">
+                      <i data-lucide="volume-2" className="w-4 h-4"></i>
+                      <input 
+                        type="range" min="0" max="100" step="1" 
+                        value={volume} 
+                        onChange={(e) => handleVolumeChange(parseInt(e.target.value))}
+                        className="w-full accent-amber-500 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-7 flex flex-col gap-6">
+                  
+                  <div className={`flex border-b ${currentTheme.border} pb-2 gap-2 font-retro text-lg`}>
+                    {['projects', 'experience', 'about'].map((tab) => (
+                      <button 
+                        key={tab}
+                        onClick={() => setActiveTab(tab)}
+                        className={`px-4 py-1.5 rounded transition-all cursor-pointer capitalize ${
+                          activeTab === tab ? currentTheme.accentBg : 'opacity-60 hover:opacity-100'
+                        }`}
+                      >
+                        {tab === 'projects' ? 'Side A: Projects' : tab === 'experience' ? 'Side B: Experience' : 'Liner Notes'}
+                      </button>
+                    ))}
+                  </div>
+
+                  {activeTab === 'projects' && (
+                    <div className="flex flex-col gap-4">
+                      <div className="flex flex-col gap-2">
+                        {resumeData.projects.map((proj) => (
+                          <button
+                            key={proj.id}
+                            onClick={() => {
+                              setSelectedTrack(proj);
+                            }}
+                            className={`flex items-center justify-between p-3.5 rounded border transition-all text-left cursor-pointer ${
+                              selectedTrack.id === proj.id 
+                                ? `${currentTheme.card} border-amber-500` 
+                                : `opacity-60 hover:opacity-100 ${currentTheme.card}`
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className={`font-retro text-xl ${currentTheme.accentText}`}>{proj.trackNo}</span>
+                              <div>
+                                <h3 className="font-bold text-sm">{proj.title}</h3>
+                                <p className="text-xs opacity-75">{proj.tagline}</p>
+                              </div>
+                            </div>
+                            <i data-lucide="disc" className={`w-4 h-4 ${selectedTrack.id === proj.id ? `${currentTheme.accentText} animate-spin` : 'opacity-0'}`}></i>
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className={`border rounded-xl p-5 ${currentTheme.card}`}>
+                        <div className="flex justify-between items-start mb-3">
+                          <div>
+                            <span className={`text-[10px] font-retro ${currentTheme.accentText} uppercase tracking-widest`}>Selected Project</span>
+                            <h3 className="text-xl font-bold">{selectedTrack.title}</h3>
+                          </div>
+                          <a href={selectedTrack.link} target="_blank" rel="noreferrer" className="hover:opacity-75 transition-opacity">
+                            <i data-lucide="external-link" className="w-5 h-5"></i>
+                          </a>
+                        </div>
+                        <p className="text-xs opacity-90 mb-3">{selectedTrack.desc}</p>
+                        <ul className="list-disc list-inside text-xs opacity-80 space-y-1 mb-4">
+                          {selectedTrack.bullets.map((b, i) => <li key={i}>{b}</li>)}
+                        </ul>
+                        <div className={`flex flex-wrap gap-1.5 pt-3 border-t ${currentTheme.border}`}>
+                          {selectedTrack.tech.map((t, i) => (
+                            <span key={i} className={`text-[10px] border px-2 py-0.5 rounded ${currentTheme.tag}`}>
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTab === 'experience' && (
+                    <div className="flex flex-col gap-3">
+                      {resumeData.experience.map((exp, index) => (
+                        <div key={index} className={`border rounded-xl p-4 ${currentTheme.card}`}>
+                          <div className="flex justify-between items-start mb-1">
+                            <h3 className="font-bold text-sm">{exp.role}</h3>
+                            <span className={`text-[10px] font-retro ${currentTheme.accentText}`}>{exp.period}</span>
+                          </div>
+                          <p className={`text-xs ${currentTheme.accentText} opacity-80 mb-2`}>{exp.org}</p>
+                          <ul className="list-disc list-inside text-xs opacity-80 space-y-1">
+                            {exp.bullets.map((b, i) => <li key={i}>{b}</li>)}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeTab === 'about' && (
+                    <div className={`border rounded-xl p-5 flex flex-col gap-4 ${currentTheme.card}`}>
+                      <div>
+                        <h3 className={`font-retro text-lg ${currentTheme.accentText} mb-1`}>Album Liner Notes</h3>
+                        <p className="text-xs opacity-90 leading-relaxed">{resumeData.about}</p>
+                      </div>
+
+                      <div className={`border-t ${currentTheme.border} pt-3`}>
+                        <h4 className={`font-retro text-md ${currentTheme.accentText} mb-1`}>Education</h4>
+                        <p className="text-xs font-bold">Truman State University</p>
+                        <p className="text-xs opacity-75">B.S. in Computer Science, Minor in Data Science (Expected May 2027)</p>
+                      </div>
+
+                      <div className={`border-t ${currentTheme.border} pt-3`}>
+                        <h4 className={`font-retro text-md ${currentTheme.accentText} mb-2`}>Technical Core</h4>
+                        <div className="flex flex-wrap gap-1.5">
+                          {resumeData.skills.map((skill, i) => (
+                            <span key={i} className={`text-[10px] border px-2 py-0.5 rounded ${currentTheme.tag}`}>
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                </div>
+              </main>
+
+              <footer className={`mt-8 pt-4 border-t ${currentTheme.border} flex flex-col sm:flex-row justify-between items-center text-[11px] opacity-60 gap-2`}>
+                <p>© {new Date().getFullYear()} Aavash Poudel • Stereo Edition</p>
+                <p className="font-retro text-sm uppercase">HI-FI AUDIO ENGINE • REACT 18</p>
+              </footer>
+
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+=======
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aavash Poudel | Vinyl Portfolio</title>
+  
+  <!-- React & Babel CDNs -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=VT323&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Space Mono', monospace; transition: background-color 0.4s, color 0.4s; }
+    .font-retro { font-family: 'VT323', monospace; }
+    
+    /* CRT Scanline Effect */
+    .crt::after {
+      content: " "; display: block; position: fixed;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 255, 0, 0.02));
+      z-index: 50; background-size: 100% 4px, 6px 100%; pointer-events: none;
+    }
+
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .animate-spin-slow { animation: spin 7s linear infinite; }
+    .paused { animation-play-state: paused; }
+
+    /* Glow Effects */
+    .glow-amber { text-shadow: 0 0 12px currentColor; }
+    .box-glow { box-shadow: 0 0 25px rgba(0,0,0, 0.3); }
+
+    /* Crisp Pixelated Rendering on Canvas */
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+  </style>
+</head>
+<body class="crt min-h-screen">
+
+  <div id="root"></div>
+
+  <!-- Load YouTube IFrame Player API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // 🎵 SINGLE STREAM CONFIGURATION
+    const activeSong = {
+      name: "The Night We Met",
+      artist: "Lord Huron",
+      ytId: "KtlgYxa6BMU"
+    };
+
+    const resumeData = {
+      name: "Aavash Poudel",
+      title: "Full-Stack Developer & Creative Engineer",
+      location: "Kirksville, MO",
+      contact: {
+        email: "aavashpoudel949@gmail.com",
+        github: "https://github.com/aavash514",
+        linkedin: "https://linkedin.com/in/aavashpoudel514"
+      },
+      about: "Computer Science student at Truman State University blending full-stack software development, machine learning algorithms, and creative design. Experienced in leading tech communities and building production-ready applications.",
+      skills: ["Python", "JavaScript/TypeScript", "React", "Node.js", "TensorFlow", "SQL", "MongoDB", "AWS", "Docker"],
+      projects: [
+        {
+          id: "p1", trackNo: "01", title: "MoodTunes", tagline: "AI-Powered Music Recommendation PWA",
+          tech: ["React", "TypeScript", "Spotify API", "Computer Vision"],
+          desc: "Progressive web application integrating facial emotion detection to generate personalized Spotify playlists with 85% accuracy.",
+          bullets: [
+            "Real-time emotion analysis with camera integration and embedded player",
+            "Optimized RESTful API calls to Spotify, reducing response time by 40%",
+            "Offline functionality using Service Workers and IndexedDB"
+          ], link: "https://github.com/aavash514"
+        },
+        {
+          id: "p2", trackNo: "02", title: "WasteNot", tagline: "AI Food Waste Analytics Platform",
+          tech: ["Python", "TensorFlow", "Flask", "React", "MongoDB"],
+          desc: "Award-winning platform built at Boeing x TruHacks featuring a CNN computer vision pipeline for automated food waste tracking.",
+          bullets: [
+            "Trained CNN achieving 90% accuracy on 5,000+ food images",
+            "REST API with JWT authentication and real-time Chart.js dashboard",
+            "Built and deployed a production-ready MVP in a 24-hour hackathon"
+          ], link: "https://github.com/aavash514"
+        },
+        {
+          id: "p3", trackNo: "03", title: "PeerPad", tagline: "Real-Time Collaborative Code Editor",
+          tech: ["React", "Node.js", "WebSockets", "CodeMirror", "MongoDB"],
+          desc: "Full-stack real-time collaborative coding platform supporting multi-user editing with sub-100ms latency.",
+          bullets: [
+            "Operational transformation algorithms for seamless conflict resolution",
+            "Sandboxed code execution engine supporting 10+ programming languages",
+            "Supported 50+ concurrent collaborative sessions with cursor sync"
+          ], link: "https://github.com/aavash514"
+        }
+      ],
+      experience: [
+        {
+          role: "Student Programming Assistant", org: "Bulldog Office of Community Enrichment", period: "Aug 2025 - Present",
+          bullets: [
+            "Automated event tracking system using Python & SQL, cutting admin workload by 30%",
+            "Built data visualization dashboards in Power BI and Matplotlib for campus initiatives"
+          ]
+        },
+        {
+          role: "Google Developer Student Club Lead", org: "Google Developers, Truman State", period: "Feb 2024 - Present",
+          bullets: [
+            "Led 100+ student tech community; hosted 10+ workshops on AI/ML, AWS/GCP, and Full-Stack dev",
+            "Mentored 20+ students on DSA, Git workflows, and technical interviewing"
+          ]
+        },
+        {
+          role: "Founder & Creative Director", org: "Mark8 Production", period: "Jan 2026 - Present",
+          bullets: [
+            "Scaled digital agency serving 15+ clients, delivering branding, photography, and video services",
+            "Achieved 45% increase in engagement through data-driven content marketing strategies"
+          ]
+        }
+      ]
+    };
+
+    function PixelBoyIntro({ onAnimationComplete }) {
+      const canvasRef = useRef(null);
+
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        
+        let frame = 0;
+        let xPos = -30;
+        let state = 'walking';
+        let animationId;
+
+        const render = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          ctx.fillStyle = '#262626';
+          ctx.fillRect(0, 110, canvas.width, 2);
+          
+          if (state !== 'idle') {
+            ctx.fillStyle = '#404040';
+            ctx.fillRect(145, 80, 4, 30);
+            ctx.fillRect(140, 78, 14, 3);
+          }
+
+          if (state === 'walking') {
+            xPos += 0.7; 
+            if (xPos >= 115) {
+              xPos = 115;
+              state = 'picking_up';
+              setTimeout(() => {
+                state = 'idle';
+                onAnimationComplete();
+              }, 1600);
+            }
+          }
+
+          const walkCycle = Math.floor(frame / 10) % 4;
+          const bodyBounce = (state === 'walking' && (walkCycle === 1 || walkCycle === 3)) ? -2 : 0;
+          const idleHeadBounce = (state === 'idle' && Math.floor(frame / 25) % 2 === 0) ? -1 : 0;
+
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(xPos + 10, 45 + bodyBounce + idleHeadBounce, 16, 16); 
+          
+          ctx.fillStyle = '#0a0a0a';
+          ctx.fillRect(xPos + 8, 38 + bodyBounce + idleHeadBounce, 20, 10);
+          ctx.fillRect(xPos + 6, 42 + bodyBounce + idleHeadBounce, 4, 10);
+          ctx.fillRect(xPos + 26, 42 + bodyBounce + idleHeadBounce, 3, 8);
+
+          ctx.fillStyle = '#d97706'; 
+          ctx.fillRect(xPos + 8, 61 + bodyBounce, 20, 24);
+
+          ctx.fillStyle = '#b45309';
+          if (state === 'picking_up') {
+            ctx.fillRect(xPos + 24, 52, 6, 16);
+            ctx.fillRect(xPos + 2, 63, 6, 18);
+          } else {
+            ctx.fillRect(xPos + 2, 63 + bodyBounce, 6, 18);
+            ctx.fillRect(xPos + 28, 63 + bodyBounce, 6, 18);
+          }
+
+          ctx.fillStyle = '#171717';
+          if (state === 'walking') {
+            if (walkCycle === 0) {
+              ctx.fillRect(xPos + 10, 85, 6, 22);
+              ctx.fillRect(xPos + 20, 85, 6, 22);
+            } else if (walkCycle === 1) {
+              ctx.fillRect(xPos + 6, 85, 6, 20);
+              ctx.fillRect(xPos + 22, 85, 6, 20);
+            } else if (walkCycle === 2) {
+              ctx.fillRect(xPos + 12, 85, 6, 22);
+              ctx.fillRect(xPos + 18, 85, 6, 22);
+            } else {
+              ctx.fillRect(xPos + 22, 85, 6, 20);
+              ctx.fillRect(xPos + 6, 85, 6, 20);
+            }
+          } else {
+            ctx.fillRect(xPos + 10, 85, 6, 22);
+            ctx.fillRect(xPos + 20, 85, 6, 22);
+          }
+
+          ctx.fillStyle = '#f5f5f5';
+          ctx.fillRect(xPos + 8, 103, 8, 4);
+          ctx.fillRect(xPos + 20, 103, 8, 4);
+
+          ctx.fillStyle = '#ef4444';
+          if (state === 'walking') {
+            ctx.fillRect(142, 70, 10, 3);
+            ctx.fillRect(141, 73, 3, 6);
+            ctx.fillRect(149, 73, 3, 6);
+          } else if (state === 'picking_up') {
+            ctx.fillRect(xPos + 8, 38, 20, 3);
+            ctx.fillRect(xPos + 6, 41, 4, 8);
+            ctx.fillRect(xPos + 26, 41, 4, 8);
+          } else if (state === 'idle') {
+            ctx.fillRect(xPos + 8, 40 + idleHeadBounce, 20, 4); 
+            ctx.fillRect(xPos + 6, 44 + idleHeadBounce, 4, 8); 
+            ctx.fillRect(xPos + 26, 44 + idleHeadBounce, 4, 8);
+
+            ctx.fillStyle = '#f59e0b';
+            if (Math.floor(frame / 16) % 2 === 0) {
+              ctx.fillRect(xPos + 2, 46, 2, 4);
+              ctx.fillRect(xPos + 32, 46, 2, 4);
+            }
+          }
+
+          frame++;
+          animationId = requestAnimationFrame(render);
+        };
+
+        render();
+        return () => cancelAnimationFrame(animationId);
+      }, []);
+
+      return (
+        <canvas 
+          ref={canvasRef} 
+          width={240} 
+          height={120} 
+          className="w-80 h-40 border-2 border-amber-900/60 bg-neutral-900 rounded-2xl box-glow mb-6"
+        />
+      );
+    }
+
+    function App() {
+      const [hasEntered, setHasEntered] = useState(false);
+      const [animationFinished, setAnimationFinished] = useState(false);
+      
+      const [palette, setPalette] = useState('amber');
+      const [activeTab, setActiveTab] = useState('projects');
+      const [selectedTrack, setSelectedTrack] = useState(resumeData.projects[0]);
+      
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [volume, setVolume] = useState(50);
+
+      const playerRef = useRef(null);
+
+      useEffect(() => {
+        window.onYouTubeIframeAPIReady = () => {
+          playerRef.current = new window.YT.Player('yt-player', {
+            height: '0',
+            width: '0',
+            videoId: activeSong.ytId,
+            playerVars: {
+              autoplay: 0,
+              controls: 0,
+              loop: 1,
+              playlist: activeSong.ytId
+            },
+            events: {
+              onReady: (event) => {
+                event.target.setVolume(volume);
+              }
+            }
+          });
+        };
+      }, []);
+
+      const handleEnterSite = () => {
+        setHasEntered(true);
+        setIsPlaying(true);
+        if (playerRef.current && playerRef.current.playVideo) {
+          playerRef.current.playVideo();
+        }
+      };
+
+      const togglePlay = () => {
+        if (isPlaying) {
+          if (playerRef.current && playerRef.current.pauseVideo) {
+            playerRef.current.pauseVideo();
+          }
+        } else {
+          if (playerRef.current && playerRef.current.playVideo) {
+            playerRef.current.playVideo();
+          }
+        }
+        setIsPlaying(!isPlaying);
+      };
+
+      const handleVolumeChange = (newVol) => {
+        setVolume(newVol);
+        if (playerRef.current && playerRef.current.setVolume) {
+          playerRef.current.setVolume(newVol);
+        }
+      };
+
+      useEffect(() => {
+        lucide.createIcons();
+      }, [hasEntered, animationFinished, activeTab, selectedTrack, isPlaying, palette]);
+
+      const themeStyles = {
+        amber: {
+          bg: 'bg-neutral-950 text-amber-100',
+          card: 'bg-neutral-900/90 border-amber-800/50',
+          accentText: 'text-amber-500',
+          accentBg: 'bg-amber-500 text-neutral-950 hover:bg-amber-400',
+          border: 'border-amber-900/40',
+          tag: 'bg-neutral-950 text-amber-400 border-amber-900/60'
+        },
+        coffee: {
+          bg: 'bg-[#1c1613] text-[#e8d8ce]',
+          card: 'bg-[#29201b]/90 border-[#5e4537]',
+          accentText: 'text-[#d9a07b]',
+          accentBg: 'bg-[#d9a07b] text-[#1c1613] hover:bg-[#c48e6a]',
+          border: 'border-[#423127]',
+          tag: 'bg-[#140f0d] text-[#d9a07b] border-[#5e4537]'
+        },
+        olive: {
+          bg: 'bg-[#141a15] text-[#d2ded3]',
+          card: 'bg-[#1e2620]/90 border-[#415444]',
+          accentText: 'text-[#8ba88e]',
+          accentBg: 'bg-[#8ba88e] text-[#141a15] hover:bg-[#78967b]',
+          border: 'border-[#2d3a2e]',
+          tag: 'bg-[#0d120e] text-[#8ba88e] border-[#415444]'
+        },
+        cream: {
+          bg: 'bg-[#d8ccb8] text-[#2b251f]',
+          card: 'bg-[#c5b8a3]/90 border-[#9e907a]',
+          accentText: 'text-[#6e431f]',
+          accentBg: 'bg-[#6e431f] text-[#f0e6d5] hover:bg-[#563316]',
+          border: 'border-[#b0a28b]',
+          tag: 'bg-[#b8ab96] text-[#4a2e16] border-[#8c7e69]'
+        }
+      };
+
+      const currentTheme = themeStyles[palette];
+
+      return (
+        <div className={`${currentTheme.bg} min-h-screen transition-colors duration-500`}>
+          
+          <div id="yt-player" className="hidden"></div>
+
+          {!hasEntered ? (
+            <div className="fixed inset-0 z-50 bg-neutral-950 text-amber-500 flex flex-col items-center justify-center p-6 text-center">
+              
+              <PixelBoyIntro onAnimationComplete={() => setAnimationFinished(true)} />
+
+              <h1 className="text-4xl md:text-5xl font-bold font-retro tracking-widest uppercase mb-1 glow-amber">
+                Aavash Poudel
+              </h1>
+              <p className="text-[11px] text-amber-300/70 font-mono tracking-wider max-w-sm mb-8">
+                HEADPHONES RECOMMENDED • STEREO AUDIO EXPERIENCE
+              </p>
+
+              <button 
+                onClick={handleEnterSite}
+                disabled={!animationFinished}
+                className={`py-3.5 px-8 font-bold font-retro text-2xl rounded-full shadow-2xl transition-all transform uppercase tracking-wider flex items-center gap-3 border-2 ${
+                  animationFinished 
+                    ? 'bg-amber-500 hover:bg-amber-400 text-neutral-950 border-amber-300 cursor-pointer hover:scale-105' 
+                    : 'bg-neutral-900 text-amber-800 border-neutral-800 cursor-not-allowed opacity-50'
+                }`}
+              >
+                <i data-lucide="headphones" className="w-6 h-6"></i>
+                {animationFinished ? 'ENTER EXPERIENCE' : 'PUTTING ON HEADPHONES...'}
+              </button>
+            </div>
+          ) : (
+
+            <div className="max-w-6xl mx-auto p-4 md:p-8 flex flex-col justify-between min-h-screen relative z-10">
+              
+              <header className={`border-b ${currentTheme.border} pb-6 mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4`}>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 bg-red-500 rounded-full inline-block animate-pulse"></span>
+                    <h1 className={`text-3xl md:text-4xl font-bold font-retro tracking-widest ${currentTheme.accentText} uppercase`}>
+                      {resumeData.name}
+                    </h1>
+                  </div>
+                  <p className="text-xs opacity-75 font-mono mt-1">{resumeData.title} • {resumeData.location}</p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-retro uppercase opacity-60 mr-1">Theme:</span>
+                  <button onClick={() => setPalette('amber')} title="Amber Retro" className={`w-6 h-6 rounded-full bg-amber-500 border-2 ${palette === 'amber' ? 'border-white scale-110' : 'border-transparent'}`}></button>
+                  <button onClick={() => setPalette('coffee')} title="Coffee Roast" className={`w-6 h-6 rounded-full bg-[#d9a07b] border-2 ${palette === 'coffee' ? 'border-white scale-110' : 'border-transparent'}`}></button>
+                  <button onClick={() => setPalette('olive')} title="Olive Grove" className={`w-6 h-6 rounded-full bg-[#8ba88e] border-2 ${palette === 'olive' ? 'border-white scale-110' : 'border-transparent'}`}></button>
+                  <button onClick={() => setPalette('cream')} title="Warm Muted Cream" className={`w-6 h-6 rounded-full bg-[#c5b8a3] border-2 ${palette === 'cream' ? 'border-stone-800 scale-110' : 'border-transparent'}`}></button>
+
+                  <div className="h-4 w-px bg-stone-500/30 mx-2"></div>
+
+                  <a href={resumeData.contact.github} target="_blank" rel="noreferrer" 
+                     className={`p-2 border rounded transition-all flex items-center gap-1.5 text-xs ${currentTheme.card}`}>
+                    <i data-lucide="github" className="w-4 h-4"></i> GitHub
+                  </a>
+                  <a href={`mailto:${resumeData.contact.email}`} 
+                     className={`p-2 rounded font-bold transition-all flex items-center gap-1.5 text-xs ${currentTheme.accentBg}`}>
+                    <i data-lucide="mail" className="w-4 h-4"></i> Contact
+                  </a>
+                </div>
+              </header>
+
+              <main className="grid grid-cols-1 lg:grid-cols-12 gap-10 my-auto items-center">
+                
+                <div className="lg:col-span-5 flex flex-col items-center">
+                  
+                  <div className="flex items-end gap-1.5 h-8 mb-4">
+                    {[...Array(12)].map((_, i) => (
+                      <div 
+                        key={i} 
+                        className={`w-1.5 rounded-t transition-all duration-300 ${currentTheme.accentBg} ${
+                          isPlaying ? 'animate-bounce' : 'h-2'
+                        }`}
+                        style={{ 
+                          height: isPlaying ? `${Math.floor(Math.random() * 24) + 8}px` : '4px',
+                          animationDelay: `${i * 0.15}s` 
+                        }}
+                      ></div>
+                    ))}
+                  </div>
+
+                  <div className={`w-80 h-80 sm:w-96 sm:h-96 rounded-3xl p-6 border-2 relative flex items-center justify-center transition-all ${currentTheme.card} shadow-2xl`}>
+                    
+                    <div className={`absolute top-4 right-8 w-2 h-36 bg-stone-400 origin-top transition-transform duration-700 z-30 ${isPlaying ? 'rotate-[26deg]' : 'rotate-0'}`}>
+                      <div className="w-5 h-7 bg-amber-600 rounded-sm absolute -bottom-2 -left-1.5 shadow-lg border border-amber-400 flex items-center justify-center">
+                        <span className="w-1 h-1 bg-red-500 rounded-full"></span>
+                      </div>
+                    </div>
+
+                    <div className={`w-full h-full rounded-full bg-neutral-950 border-4 border-neutral-800 flex items-center justify-center relative shadow-2xl overflow-hidden animate-spin-slow ${!isPlaying ? 'paused' : ''}`}>
+                      <div className="absolute inset-2 border border-neutral-800/60 rounded-full"></div>
+                      <div className="absolute inset-8 border border-neutral-800/60 rounded-full"></div>
+                      <div className="absolute inset-14 border border-neutral-800/60 rounded-full"></div>
+                      <div className="absolute inset-20 border border-neutral-800/60 rounded-full"></div>
+
+                      <div 
+                        className="w-32 h-32 rounded-full border-4 border-neutral-900 bg-cover bg-center flex items-center justify-center relative shadow-lg"
+                        style={{ backgroundImage: `url('./avatar.PNG')` }}
+                      >
+                        <div className="w-5 h-5 bg-neutral-900 rounded-full border-2 border-amber-500/80 z-20"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex flex-col items-center gap-3 w-full max-w-xs">
+                    <button 
+                      onClick={togglePlay}
+                      className={`w-full py-3 px-6 font-bold font-retro text-xl rounded-full shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider ${currentTheme.accentBg}`}
+                    >
+                      <i data-lucide={isPlaying ? "pause" : "play"} className="w-5 h-5"></i>
+                      {isPlaying ? 'Pause Vinyl Deck' : 'Spin Vinyl Deck'}
+                    </button>
+
+                    <div className={`w-full p-3 rounded-xl border flex flex-col gap-2 ${currentTheme.card}`}>
+                      <span className="text-[10px] font-retro uppercase tracking-widest opacity-60 flex items-center gap-1">
+                        <i data-lucide="disc" className="w-3 h-3"></i> Now Playing Single:
+                      </span>
+                      <div className={`px-3 py-2 text-xs font-mono rounded border flex justify-between items-center ${currentTheme.accentBg} font-bold`}>
+                        <span className="truncate">{activeSong.name}</span>
+                        <span className="text-[9px] opacity-90">{activeSong.artist}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 w-full px-4 opacity-75 text-xs">
+                      <i data-lucide="volume-2" className="w-4 h-4"></i>
+                      <input 
+                        type="range" min="0" max="100" step="1" 
+                        value={volume} 
+                        onChange={(e) => handleVolumeChange(parseInt(e.target.value))}
+                        className="w-full accent-amber-500 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-7 flex flex-col gap-6">
+                  
+                  <div className={`flex border-b ${currentTheme.border} pb-2 gap-2 font-retro text-lg`}>
+                    {['projects', 'experience', 'about'].map((tab) => (
+                      <button 
+                        key={tab}
+                        onClick={() => setActiveTab(tab)}
+                        className={`px-4 py-1.5 rounded transition-all cursor-pointer capitalize ${
+                          activeTab === tab ? currentTheme.accentBg : 'opacity-60 hover:opacity-100'
+                        }`}
+                      >
+                        {tab === 'projects' ? 'Side A: Projects' : tab === 'experience' ? 'Side B: Experience' : 'Liner Notes'}
+                      </button>
+                    ))}
+                  </div>
+
+                  {activeTab === 'projects' && (
+                    <div className="flex flex-col gap-4">
+                      <div className="flex flex-col gap-2">
+                        {resumeData.projects.map((proj) => (
+                          <button
+                            key={proj.id}
+                            onClick={() => {
+                              setSelectedTrack(proj);
+                            }}
+                            className={`flex items-center justify-between p-3.5 rounded border transition-all text-left cursor-pointer ${
+                              selectedTrack.id === proj.id 
+                                ? `${currentTheme.card} border-amber-500` 
+                                : `opacity-60 hover:opacity-100 ${currentTheme.card}`
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className={`font-retro text-xl ${currentTheme.accentText}`}>{proj.trackNo}</span>
+                              <div>
+                                <h3 className="font-bold text-sm">{proj.title}</h3>
+                                <p className="text-xs opacity-75">{proj.tagline}</p>
+                              </div>
+                            </div>
+                            <i data-lucide="disc" className={`w-4 h-4 ${selectedTrack.id === proj.id ? `${currentTheme.accentText} animate-spin` : 'opacity-0'}`}></i>
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className={`border rounded-xl p-5 ${currentTheme.card}`}>
+                        <div className="flex justify-between items-start mb-3">
+                          <div>
+                            <span className={`text-[10px] font-retro ${currentTheme.accentText} uppercase tracking-widest`}>Selected Project</span>
+                            <h3 className="text-xl font-bold">{selectedTrack.title}</h3>
+                          </div>
+                          <a href={selectedTrack.link} target="_blank" rel="noreferrer" className="hover:opacity-75 transition-opacity">
+                            <i data-lucide="external-link" className="w-5 h-5"></i>
+                          </a>
+                        </div>
+                        <p className="text-xs opacity-90 mb-3">{selectedTrack.desc}</p>
+                        <ul className="list-disc list-inside text-xs opacity-80 space-y-1 mb-4">
+                          {selectedTrack.bullets.map((b, i) => <li key={i}>{b}</li>)}
+                        </ul>
+                        <div className={`flex flex-wrap gap-1.5 pt-3 border-t ${currentTheme.border}`}>
+                          {selectedTrack.tech.map((t, i) => (
+                            <span key={i} className={`text-[10px] border px-2 py-0.5 rounded ${currentTheme.tag}`}>
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTab === 'experience' && (
+                    <div className="flex flex-col gap-3">
+                      {resumeData.experience.map((exp, index) => (
+                        <div key={index} className={`border rounded-xl p-4 ${currentTheme.card}`}>
+                          <div className="flex justify-between items-start mb-1">
+                            <h3 className="font-bold text-sm">{exp.role}</h3>
+                            <span className={`text-[10px] font-retro ${currentTheme.accentText}`}>{exp.period}</span>
+                          </div>
+                          <p className={`text-xs ${currentTheme.accentText} opacity-80 mb-2`}>{exp.org}</p>
+                          <ul className="list-disc list-inside text-xs opacity-80 space-y-1">
+                            {exp.bullets.map((b, i) => <li key={i}>{b}</li>)}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeTab === 'about' && (
+                    <div className={`border rounded-xl p-5 flex flex-col gap-4 ${currentTheme.card}`}>
+                      <div>
+                        <h3 className={`font-retro text-lg ${currentTheme.accentText} mb-1`}>Album Liner Notes</h3>
+                        <p className="text-xs opacity-90 leading-relaxed">{resumeData.about}</p>
+                      </div>
+
+                      <div className={`border-t ${currentTheme.border} pt-3`}>
+                        <h4 className={`font-retro text-md ${currentTheme.accentText} mb-1`}>Education</h4>
+                        <p className="text-xs font-bold">Truman State University</p>
+                        <p className="text-xs opacity-75">B.S. in Computer Science, Minor in Data Science (Expected May 2027)</p>
+                      </div>
+
+                      <div className={`border-t ${currentTheme.border} pt-3`}>
+                        <h4 className={`font-retro text-md ${currentTheme.accentText} mb-2`}>Technical Core</h4>
+                        <div className="flex flex-wrap gap-1.5">
+                          {resumeData.skills.map((skill, i) => (
+                            <span key={i} className={`text-[10px] border px-2 py-0.5 rounded ${currentTheme.tag}`}>
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                </div>
+              </main>
+
+              <footer className={`mt-8 pt-4 border-t ${currentTheme.border} flex flex-col sm:flex-row justify-between items-center text-[11px] opacity-60 gap-2`}>
+                <p>© {new Date().getFullYear()} Aavash Poudel • Stereo Edition</p>
+                <p className="font-retro text-sm uppercase">HI-FI AUDIO ENGINE • REACT 18</p>
+              </footer>
+
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
